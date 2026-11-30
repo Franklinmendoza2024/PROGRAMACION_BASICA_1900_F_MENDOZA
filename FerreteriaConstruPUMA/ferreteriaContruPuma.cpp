@@ -257,11 +257,14 @@ void buscarCliente() {
     bool encontrado = false;
     for (int i = 0; i < (int)NombresClientes.size(); i++) {
         string actualMin = convertirMinusculas(NombresClientes[i]);
+        //.find() devuelve la posicion de la primera ocurrencia de la subcadena buscada
+        //:::npos indica que no se encontro la subcadena
+        //ambas son funciones de la clase string 
         if (actualMin.find(buscadoMin) != string::npos) {
             cout << "\n--- Cliente encontrado (#" << (i + 1) << ") ---" << endl;
             cout << "Nombre completo : " << NombresClientes[i] << endl;
             cout << "Tipo de cliente : " << tiposClientesRegistrados[i] << endl;
-            cout << "Edad            : " << edadesClientes[i] << " anos" << endl;
+            cout << "Edad            : " << edadesClientes[i] << " años" << endl;
             cout << "Sexo            : " << sexosClientes[i] << endl;
             encontrado = true;
         }
