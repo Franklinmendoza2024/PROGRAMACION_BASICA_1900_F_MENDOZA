@@ -994,7 +994,7 @@ void reporteResumenGeneral() {
         archivoResumen << "======================================================" << endl;
         archivoResumen << "       RESUMEN GENERAL DE VENTAS - CONSTRU-PUMA     " << endl;
         archivoResumen << "======================================================" << endl;
-        archivoResumen << "Fecha BIOS: " << fechaBIOS << " | Hora BIOS (24h): " << horaBIOS << endl;
+        archivoResumen << "Fecha: " << fechaBIOS << " | Hora (24h): " << horaBIOS << endl;
         archivoResumen << "------------------------------------------------------" << endl;
         archivoResumen << left << setw(34) << "Concepto" << setw(20) << "Valor" << endl;
         archivoResumen << "------------------------------------------------------" << endl;
