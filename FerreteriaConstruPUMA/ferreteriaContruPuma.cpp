@@ -7,22 +7,31 @@ Edras Celin Ramos                 20211020157
 Ester Rebeca Palacios Hernandez   20171002844
  */
 
-
 #include <iostream>
 #include <string>
 #include <vector>
 #include <iomanip>
 #include <cmath>
+#include <ctime>
+#include <fstream>
 
 using namespace std;
 
-//Definicion de vectores de cliente
+// Definicion de vectores de cliente
 vector<string> NombresClientes;
-vector<string> tiposClientesRegistrados; // "Detalle", "Mayorista", "Empresa"
+vector<string> tiposClientesRegistrados; // Se asigna automaticamente segun unidades compradas
 vector<int> edadesClientes;
 vector<string> sexosClientes;            // "F" o "M"
 
-// defincion de los vectores de inventario  
+// Definicion de vectores para balde de compras / historial de cotizaciones
+vector<int> baldeIndiceCliente;
+vector<int> baldeCantMartillo;
+vector<int> baldeCantDestornillador;
+vector<int> baldeCantPala;
+vector<int> baldeCantCintaMetrica;
+vector<bool> baldeFacturado;
+
+// defincion de los vectores de inventario
 vector<string> nombresProductosInventario;
 vector<double> preciosProductosInventario;
 vector<int> existenciasProductosInventario;
@@ -40,8 +49,10 @@ vector<double> montosPagadosEfectivo;
 int contadorFacturasEmitidas = 0;
 double acumuladorVentasTotales = 0.0;
 
-// funcion para ayuda de minusculas y mayusculas
+// dia de la semana seleccionado al inicio del programa
+string diaSemanaGlobal = "";
 
+// funcion para ayuda de minusculas y mayusculas
 string convertirMinusculas(string texto) {
     for (int i = 0; i < (int)texto.length(); i++) {
         if (texto[i] >= 'A' && texto[i] <= 'Z') {
@@ -51,8 +62,8 @@ string convertirMinusculas(string texto) {
     return texto;
 }
 
-/*nos ayuda a validar que el nombre ingresado tenga al menos
- una letra y un espacio, ademas de no estar vacio*/
+/* nos ayuda a validar que el nombre ingresado tenga al menos
+ una letra y un espacio, ademas de no estar vacio */
 bool NombreValido(string nombreCompleto) {
     if (nombreCompleto.empty()) {
         cout << "El nombre no puede estar vacio." << endl;
@@ -80,16 +91,7 @@ bool NombreValido(string nombreCompleto) {
     return true;
 }
 
-//muestra el tipo de cliente y valida que este entre las opciones
-string MenuTipoCliente(int opcionTipo) {
-    if (opcionTipo == 1) return "Detalle";
-    if (opcionTipo == 2) return "Mayorista";
-    if (opcionTipo == 3) return "Empresa";
-    cout << "Opcion elegida no valida." << endl;
-    return "";
-}
-
-//muestra el dia y lo valida
+// muestra el dia y lo valida
 string MenuDiaSemana(int opcionDia) {
     if (opcionDia == 1) return "lunes";
     if (opcionDia == 2) return "martes";
@@ -98,11 +100,35 @@ string MenuDiaSemana(int opcionDia) {
     if (opcionDia == 5) return "viernes";
     if (opcionDia == 6) return "sabado";
     if (opcionDia == 7) return "domingo";
-    cout << "Dia seleccionado no valido." << endl;
     return "";
 }
 
-//pushback para añadir productos al inventario base
+// obtiene fecha y hora actual de la BIOS en formato dd/mm/aaaa y 24 horas
+void obtenerFechaHoraBIOS(string &fechaStr, string &horaStr) {
+    time_t ahora = time(0);
+    tm *tiempoLocal = localtime(&ahora);
+
+    int dia = tiempoLocal->tm_mday;
+    int mes = tiempoLocal->tm_mon + 1;
+    int anio = tiempoLocal->tm_year + 1900;
+
+    int hora = tiempoLocal->tm_hour;
+    int minuto = tiempoLocal->tm_min;
+    int segundo = tiempoLocal->tm_sec;
+
+    string d = (dia < 10 ? "0" : "") + to_string(dia);
+    string m = (mes < 10 ? "0" : "") + to_string(mes);
+    string a = to_string(anio);
+
+    string h = (hora < 10 ? "0" : "") + to_string(hora);
+    string min = (minuto < 10 ? "0" : "") + to_string(minuto);
+    string seg = (segundo < 10 ? "0" : "") + to_string(segundo);
+
+    fechaStr = d + "/" + m + "/" + a;
+    horaStr = h + ":" + min + ":" + seg;
+}
+
+// pushback para añadir productos al inventario base
 void inventarioBase() {
     nombresProductosInventario.push_back("Martillo");
     preciosProductosInventario.push_back(50.00);
@@ -121,23 +147,22 @@ void inventarioBase() {
     existenciasProductosInventario.push_back(120);
 }
 
-//muestra el menu principal de la ferreteria
-
+// muestra el menu principal de la ferreteria
 void mostrarMenuPrincipal() {
     cout << endl;
     cout << "======================================================" << endl;
     cout << "        FERRETERIA \"CONSTRU-PUMA\" - SISTEMA BASE      " << endl;
     cout << "======================================================" << endl;
     cout << "  1. Modulo de Clientes" << endl;
-    cout << "  2. Modulo de Facturacion" << endl;
-    cout << "  3. Modulo de Inventario" << endl;
+    cout << "  2. Modulo de Inventario" << endl;
+    cout << "  3. Modulo Balde de Compras" << endl;
     cout << "  4. Modulo de Reportes" << endl;
     cout << "  5. Salir del programa" << endl;
     cout << "------------------------------------------------------" << endl;
     cout << "Seleccione una opcion: ";
 }
 
-// muestra el menu de clientes, tipo de cliente, dias de la semana y reportes
+// muestra el menu de clientes
 void mostrarMenuClientes() {
     cout << endl;
     cout << "--- MODULO DE CLIENTES ---" << endl;
@@ -148,16 +173,7 @@ void mostrarMenuClientes() {
     cout << "Seleccione una opcion: ";
 }
 
-//muestra el menu de tipo de cliente
-void mostrarMenuTipoCliente() {
-    cout << "\n--- TIPO DE CLIENTE ---" << endl;
-    cout << "1. Detalle" << endl;
-    cout << "2. Mayorista" << endl;
-    cout << "3. Empresa" << endl;
-    cout << "Seleccione una opcion (1-3): ";
-}
-
-//muestra el menu de dias de la semana 
+// muestra el menu de dias de la semana
 void mostrarMenuDiasSemana() {
     cout << "\n--- DIA DE LA SEMANA ---" << endl;
     cout << "1. Lunes" << endl;
@@ -170,7 +186,7 @@ void mostrarMenuDiasSemana() {
     cout << "Seleccione una opcion (1-7): ";
 }
 
-//muestra el menu de reportes
+// muestra el menu de reportes
 void mostrarMenuReportes() {
     cout << endl;
     cout << "--- MODULO DE REPORTES ---" << endl;
@@ -181,9 +197,8 @@ void mostrarMenuReportes() {
     cout << "Seleccione una opcion: ";
 }
 
-/* el usuario ingresas los datos del cliente y se 
-valida que sean correctos, luego se guardan en los vectores correspondientes*/
-
+/* el usuario ingresa los datos del cliente y se
+ valida que sean correctos, luego se guardan en los vectores correspondientes */
 void ingresarCliente() {
     cin.ignore();
     string nombreIngresado;
@@ -195,29 +210,17 @@ void ingresarCliente() {
         getline(cin, nombreIngresado);
     }
 
-    int opcionTipo = 0;
-    string tipoValidado = "";
-    mostrarMenuTipoCliente();
-    cin >> opcionTipo;
-    tipoValidado = MenuTipoCliente(opcionTipo);
-
-    while (tipoValidado == "") {
-        cout << "Seleccione un tipo de cliente valido (1, 2 o 3): ";
-        cin >> opcionTipo;
-        tipoValidado = MenuTipoCliente(opcionTipo);
-    }
-
-    //ingresa la edad del cliente y valida que sea mayor a 0
+    // ingresa la edad del cliente y valida que este entre 14 y 90 años
     int edadIngresada = 0;
-    cout << "Ingrese la edad del cliente: ";
+    cout << "Ingrese la edad del cliente (14 a 90): ";
     cin >> edadIngresada;
 
-    while (edadIngresada <= 0) {
-        cout << "Edad fuera de rango, ingrese una edad valida: ";
+    while (edadIngresada < 14 || edadIngresada > 90) {
+        cout << "Edad fuera de rango, ingrese una edad valida (entre 14 y 90): ";
         cin >> edadIngresada;
     }
 
-    //ingresa el sexo del cliente y valida que sea F o M
+    // ingresa el sexo del cliente y valida que sea F, f, M o m
     string sexoIngresado;
     cout << "Ingrese el sexo del cliente (F para Femenino / M para Masculino): ";
     cin >> sexoIngresado;
@@ -230,38 +233,33 @@ void ingresarCliente() {
 
     // Agrega los datos del cliente a los vectores correspondientes
     NombresClientes.push_back(nombreIngresado);
-    tiposClientesRegistrados.push_back(tipoValidado);
+    tiposClientesRegistrados.push_back("Pendiente");
     edadesClientes.push_back(edadIngresada);
     sexosClientes.push_back(sexoMin == "f" ? "F" : "M");
 
-    cout << "\nCliente registrado correctamente. Total clientes: "
+    cout << "\nCliente registrado correctamente. Codigo asignado: "
          << NombresClientes.size() << endl;
 }
 
-/*funcion para buscar un cliente por nombre o parte del nombre,
- ignorando mayusculas y minusculas*/
+/* funcion para buscar un cliente por nombre o parte del nombre,
+ ignorando mayusculas y minusculas */
 void buscarCliente() {
     if (NombresClientes.empty()) {
         cout << "\nNo hay clientes registrados todavia." << endl;
         return;
     }
 
-    // Ingresa el nombre o parte del nombre a buscar
     cin.ignore();
     string nombreBuscado;
     cout << "\nIngrese el nombre o parte del nombre a buscar: ";
     getline(cin, nombreBuscado);
     string buscadoMin = convertirMinusculas(nombreBuscado);
 
-    // Busca coincidencias en los nombres de clientes registrados
     bool encontrado = false;
     for (int i = 0; i < (int)NombresClientes.size(); i++) {
         string actualMin = convertirMinusculas(NombresClientes[i]);
-        //.find() devuelve la posicion de la primera ocurrencia de la subcadena buscada
-        //:::npos indica que no se encontro la subcadena
-        //ambas son funciones de la clase string 
         if (actualMin.find(buscadoMin) != string::npos) {
-            cout << "\n--- Cliente encontrado (#" << (i + 1) << ") ---" << endl;
+            cout << "\n--- Cliente encontrado (Codigo #" << (i + 1) << ") ---" << endl;
             cout << "Nombre completo : " << NombresClientes[i] << endl;
             cout << "Tipo de cliente : " << tiposClientesRegistrados[i] << endl;
             cout << "Edad            : " << edadesClientes[i] << " años" << endl;
@@ -271,28 +269,27 @@ void buscarCliente() {
     }
 
     if (!encontrado) {
-        cout << "\n No se encontro ningun cliente con ese nombre." << endl;
+        cout << "\nNo se encontro ningun cliente con ese nombre." << endl;
     }
 }
 
-//funcion para mostrar todos los clientes registrados en el sistema
+// funcion para mostrar todos los clientes registrados en el sistema
 void mostrarTodosLosClientes() {
     if (NombresClientes.empty()) {
-        cout << "\n No hay clientes registrados." << endl;
+        cout << "\nNo hay clientes registrados." << endl;
         return;
     }
 
-    //muestra el listado de clientes registrados con sus datos
     cout << "\n--- LISTADO DE CLIENTES REGISTRADOS ---" << endl;
     for (int i = 0; i < (int)NombresClientes.size(); i++) {
-        cout << (i + 1) << ". " << NombresClientes[i]
+        cout << "Codigo " << (i + 1) << ". " << NombresClientes[i]
              << " | Tipo: " << tiposClientesRegistrados[i]
              << " | Edad: " << edadesClientes[i]
              << " | Sexo: " << sexosClientes[i] << endl;
     }
 }
 
-//funcion para gestionar el modulo de clientes, permite ingresar, buscar y mostrar clientes
+// funcion para gestionar el modulo de clientes
 void ModuloClientes() {
     int opcionCliente = 0;
     do {
@@ -324,151 +321,365 @@ void ModuloClientes() {
     } while (opcionCliente != 4);
 }
 
-// modulo de inventario, muestra los productos, precios y existencias
+// calcula cuanto ya esta reservado en baldes / cotizaciones no facturados para un producto dado
+int unidadesReservadasEnBalde(int posProducto) {
+    int totalReservado = 0;
+    for (int i = 0; i < (int)baldeIndiceCliente.size(); i++) {
+        if (!baldeFacturado[i]) {
+            if (posProducto == 0) totalReservado += baldeCantMartillo[i];
+            else if (posProducto == 1) totalReservado += baldeCantDestornillador[i];
+            else if (posProducto == 2) totalReservado += baldeCantPala[i];
+            else if (posProducto == 3) totalReservado += baldeCantCintaMetrica[i];
+        }
+    }
+    return totalReservado;
+}
 
-void mostrarInventario(bool pausarAlFinal = false) {
+// crea un nuevo registro de cotizacion / carrito en el balde de compras para el cliente idx
+int crearRegistroBalde(int idxCliente) {
+    baldeIndiceCliente.push_back(idxCliente);
+    baldeCantMartillo.push_back(0);
+    baldeCantDestornillador.push_back(0);
+    baldeCantPala.push_back(0);
+    baldeCantCintaMetrica.push_back(0);
+    baldeFacturado.push_back(false);
+    return (int)baldeIndiceCliente.size() - 1;
+}
+
+// determina el tipo de cliente segun el total de unidades que lleva
+string identificarTipoPorUnidades(int totalUnidades) {
+    if (totalUnidades >= 13) return "Empresa";
+    if (totalUnidades >= 6) return "Mayorista";
+    return "Detalle";
+}
+
+// modulo de inventario: muestra productos y permite agregar cotizacion/carrito al balde de compras
+void ModuloInventario() {
     cout << endl;
     cout << "======================================================" << endl;
     cout << "          MODULO DE INVENTARIO - CONSTRU-PUMA         " << endl;
     cout << "======================================================" << endl;
     cout << fixed << setprecision(2);
     for (int i = 0; i < (int)nombresProductosInventario.size(); i++) {
-        cout << (i + 1) << ". " << nombresProductosInventario[i]
+        cout << "Codigo " << (i + 1) << ". " << nombresProductosInventario[i]
              << " | Precio: L. " << preciosProductosInventario[i]
              << " | Disponibles: " << existenciasProductosInventario[i] << " unidades" << endl;
     }
     cout << "======================================================" << endl;
 
-    /*if pausarAlFinal es true, espera a que el usuario presione
-     Enter antes de regresar al menu principal*/
-    if (pausarAlFinal) {
-        cin.ignore();
-        cout << "Presione Enter para volver al menu principal...";
-        cin.get();
+    int opcionInv = 0;
+    cout << "\nDesea agregar producto a balde de compras? (1 = Si, 2 = No / Volver): ";
+    cin >> opcionInv;
+    while (opcionInv != 1 && opcionInv != 2) {
+        cout << "Error. Ingrese 1 para Si o 2 para No: ";
+        cin >> opcionInv;
+    }
+
+    if (opcionInv == 2) {
+        return;
+    }
+
+    if (NombresClientes.empty()) {
+        cout << "\nNo hay clientes registrados. Debe registrar al menos un cliente primero." << endl;
+        return;
+    }
+
+    // Muestra el listado de clientes y solicita el codigo del cliente a elegir
+    mostrarTodosLosClientes();
+    int totalClientes = (int)NombresClientes.size();
+    int codigoCliente = 0;
+    cout << "\nIngrese el codigo del cliente que desea elegir para su cotizacion/factura (1 a "
+         << totalClientes << "): ";
+    cin >> codigoCliente;
+    while (codigoCliente < 1 || codigoCliente > totalClientes) {
+        cout << "Error. Codigo de cliente invalido. Ingrese un codigo entre 1 y "
+             << totalClientes << ": ";
+        cin >> codigoCliente;
+    }
+
+    int idxCliente = codigoCliente - 1;
+    int idxBalde = crearRegistroBalde(idxCliente);
+
+    int agregarMas = 1;
+    double subtotalActual = 0.0;
+
+    while (agregarMas == 1) {
+        cout << "\n--- PRODUCTOS DISPONIBLES ---" << endl;
+        for (int i = 0; i < (int)nombresProductosInventario.size(); i++) {
+            int dispReal = existenciasProductosInventario[i] - unidadesReservadasEnBalde(i);
+            cout << (i + 1) << ". " << nombresProductosInventario[i]
+                 << " | Precio unidad: L. " << preciosProductosInventario[i]
+                 << " | Disponibles: " << dispReal << endl;
+        }
+
+        int codProd = 0;
+        cout << "Ingrese el codigo de producto (1 a 4): ";
+        cin >> codProd;
+        while (codProd < 1 || codProd > 4) {
+            cout << "Error. Codigo de producto invalido (debe ser entre 1 y 4): ";
+            cin >> codProd;
+        }
+
+        int posProd = codProd - 1;
+        int maxDisp = existenciasProductosInventario[posProd] - unidadesReservadasEnBalde(posProd);
+
+        int cantIngresada = 0;
+        cout << "Ingrese la cantidad a agregar (Disponible: " << maxDisp << "): ";
+        cin >> cantIngresada;
+        while (cantIngresada <= 0 || cantIngresada > maxDisp) {
+            cout << "Error. Cantidad invalida o sobrepasa las unidades disponibles (" << maxDisp << "). Intente de nuevo: ";
+            cin >> cantIngresada;
+        }
+
+        if (posProd == 0) baldeCantMartillo[idxBalde] += cantIngresada;
+        else if (posProd == 1) baldeCantDestornillador[idxBalde] += cantIngresada;
+        else if (posProd == 2) baldeCantPala[idxBalde] += cantIngresada;
+        else if (posProd == 3) baldeCantCintaMetrica[idxBalde] += cantIngresada;
+
+        cout << "producto(s) agregado(s) exitosamente" << endl;
+
+        double subProd = cantIngresada * preciosProductosInventario[posProd];
+        cout << nombresProductosInventario[posProd]
+             << " cant " << cantIngresada
+             << " x precio " << preciosProductosInventario[posProd]
+             << " = " << subProd << endl;
+
+        subtotalActual = (baldeCantMartillo[idxBalde] * preciosProductosInventario[0]) +
+                         (baldeCantDestornillador[idxBalde] * preciosProductosInventario[1]) +
+                         (baldeCantPala[idxBalde] * preciosProductosInventario[2]) +
+                         (baldeCantCintaMetrica[idxBalde] * preciosProductosInventario[3]);
+        cout << "Total acumulado en cotizacion #" << (idxBalde + 1)
+             << " (" << NombresClientes[idxCliente] << "): L. " << subtotalActual << endl;
+
+        cout << "\nDesea seguir agregando mas productos? (1 = Si, 2 = No): ";
+        cin >> agregarMas;
+        while (agregarMas != 1 && agregarMas != 2) {
+            cout << "Error. Ingrese 1 para Si o 2 para No: ";
+            cin >> agregarMas;
+        }
+    }
+
+    int totalUnidadesBalde = baldeCantMartillo[idxBalde] + baldeCantDestornillador[idxBalde] +
+                            baldeCantPala[idxBalde] + baldeCantCintaMetrica[idxBalde];
+    if (totalUnidadesBalde == 0) {
+        baldeFacturado[idxBalde] = true;
+        cout << "\nNo se agregaron productos. Cotizacion vacia descartada." << endl;
+        return;
+    }
+
+    cout << "\n[GUARDADO] Cotizacion #" << (idxBalde + 1)
+         << " guardada en el balde de compras para " << NombresClientes[idxCliente]
+         << " (" << totalUnidadesBalde << " unidades)." << endl;
+
+    int siguientePaso = 0;
+    cout << "\nSeleccione siguiente paso:" << endl;
+    cout << "1. Volver al menu principal (para agregar mas clientes o cotizaciones)" << endl;
+    cout << "2. Ir a pagar (Modulo Facturacion)" << endl;
+    cout << "Opcion (1 o 2): ";
+    cin >> siguientePaso;
+    while (siguientePaso != 1 && siguientePaso != 2) {
+        cout << "Error. Ingrese 1 para menu principal o 2 para ir a pagar: ";
+        cin >> siguientePaso;
+    }
+
+    if (siguientePaso == 2) {
+        extern void facturacion(int idxBaldePreseleccionado);
+        facturacion(idxBalde);
     }
 }
 
-//Modulo de facturacion, realiza la facturacion y aplica los descuentos correspondientes
+// genera el archivo .txt de la factura emitida usando fstream
+void generarArchivoFacturaTXT(int numFactura, string fechaBIOS, string horaBIOS,
+                             int codigoCliente, string nombreCliente, int edadCliente, string sexoCliente,
+                             string tipoIdentificado, int cantM, int cantD, int cantP, int cantC,
+                             double subtotal, double descuentoPct, double montoDescuento,
+                             double impuestoISV, double totalPagar, string metodoPago, double cambio) {
+    string nombreArchivo = "Factura_" + to_string(numFactura) + ".txt";
+    ofstream archivo(nombreArchivo.c_str());
+    if (!archivo.is_open()) {
+        cout << "No se pudo generar el archivo " << nombreArchivo << endl;
+        return;
+    }
 
-void facturacion() {
+    archivo << fixed << setprecision(2);
+    archivo << "==============================================================" << endl;
+    archivo << "              FERRETERIA \"CONSTRU-PUMA\" - FACTURA #" << numFactura << endl;
+    archivo << "==============================================================" << endl;
+    archivo << "Fecha BIOS: " << fechaBIOS << "   |   Hora BIOS (24h): " << horaBIOS << endl;
+    archivo << "Codigo Cliente : " << codigoCliente << endl;
+    archivo << "Nombre Cliente : " << nombreCliente << endl;
+    archivo << "Edad           : " << edadCliente << " años" << endl;
+    archivo << "Sexo           : " << sexoCliente << endl;
+    archivo << "Tipo Cliente   : " << tipoIdentificado << endl;
+    archivo << "--------------------------------------------------------------" << endl;
+    archivo << left << setw(10) << "Codigo"
+            << setw(22) << "Producto"
+            << setw(15) << "Precio/Uni"
+            << setw(10) << "Cantidad"
+            << setw(12) << "Total" << endl;
+    archivo << "--------------------------------------------------------------" << endl;
+
+    if (cantM > 0) {
+        archivo << left << setw(10) << 1
+                << setw(22) << nombresProductosInventario[0]
+                << setw(15) << preciosProductosInventario[0]
+                << setw(10) << cantM
+                << setw(12) << (cantM * preciosProductosInventario[0]) << endl;
+    }
+    if (cantD > 0) {
+        archivo << left << setw(10) << 2
+                << setw(22) << nombresProductosInventario[1]
+                << setw(15) << preciosProductosInventario[1]
+                << setw(10) << cantD
+                << setw(12) << (cantD * preciosProductosInventario[1]) << endl;
+    }
+    if (cantP > 0) {
+        archivo << left << setw(10) << 3
+                << setw(22) << nombresProductosInventario[2]
+                << setw(15) << preciosProductosInventario[2]
+                << setw(10) << cantP
+                << setw(12) << (cantP * preciosProductosInventario[2]) << endl;
+    }
+    if (cantC > 0) {
+        archivo << left << setw(10) << 4
+                << setw(22) << nombresProductosInventario[3]
+                << setw(15) << preciosProductosInventario[3]
+                << setw(10) << cantC
+                << setw(12) << (cantC * preciosProductosInventario[3]) << endl;
+    }
+
+    archivo << "--------------------------------------------------------------" << endl;
+    archivo << "Subtotal       : L. " << subtotal << endl;
+    if (descuentoPct > 0.0) {
+        archivo << "Descuento (" << descuentoPct << "%): -L. " << montoDescuento << endl;
+    }
+    archivo << "ISV (15%)      : +L. " << impuestoISV << endl;
+    archivo << "Metodo de pago : " << metodoPago << endl;
+    if (metodoPago == "Efectivo") {
+        archivo << "Cambio         : L. " << cambio << endl;
+    }
+    archivo << "Total pagado   : L. " << totalPagar << endl;
+    archivo << "==============================================================" << endl;
+    archivo << "                  Gracias por su compra                       " << endl;
+    archivo << "==============================================================" << endl;
+
+    archivo.close();
+    cout << "[ARCHIVO GENERADO] Factura guardada en " << nombreArchivo << endl;
+}
+
+// muestra las cotizaciones / registros guardados en el carrito o balde de compras
+void mostrarHistorialBalde() {
+    cout << fixed << setprecision(2);
+    cout << "\n--- HISTORIAL DE COTIZACIONES / CARRITO DE COMPRAS ---" << endl;
+    for (int i = 0; i < (int)baldeIndiceCliente.size(); i++) {
+        int cIdx = baldeIndiceCliente[i];
+        int totProd = baldeCantMartillo[i] + baldeCantDestornillador[i] + baldeCantPala[i] + baldeCantCintaMetrica[i];
+        double subCot = (baldeCantMartillo[i] * preciosProductosInventario[0]) +
+                        (baldeCantDestornillador[i] * preciosProductosInventario[1]) +
+                        (baldeCantPala[i] * preciosProductosInventario[2]) +
+                        (baldeCantCintaMetrica[i] * preciosProductosInventario[3]);
+        cout << "Indice [" << (i + 1) << "] | Cliente: " << NombresClientes[cIdx]
+             << " (Cod. " << (cIdx + 1) << ")"
+             << " | Unidades: " << totProd
+             << " | Subtotal: L. " << subCot
+             << " | Estado: " << (baldeFacturado[i] ? "Facturado" : "Pendiente") << endl;
+    }
+}
+
+// Modulo de facturacion: permite elegir cotizacion por indice, valida tipo por unidades y emite factura
+void facturacion(int idxBaldePreseleccionado = -1) {
     if (NombresClientes.empty()) {
         cout << "\n======================================================" << endl;
         cout << "[FACTURACION BLOQUEADA]" << endl;
         cout << "No hay clientes registrados en el sistema." << endl;
-        cout << "Debe ingresar al menos un cliente antes de facturar." << endl;
         cout << "======================================================" << endl;
-        cin.ignore();
-        cout << "Presione Enter para regresar al menu principal...";
-        cin.get();
         return;
     }
 
-    /*muestra el listado de clientes registrados y permite seleccionar uno*/
-    mostrarTodosLosClientes();
-    int totalClientes = (int)NombresClientes.size();
-    int indiceCliente = 0;
-    cout << "\nSeleccione el numero de cliente (1 a " << totalClientes << "): ";
-    cin >> indiceCliente;
-
-    while (indiceCliente < 1 || indiceCliente > totalClientes) {
-        cout << "Numero de cliente invalido. Ingrese un numero entre 1 y "
-             << totalClientes << ": ";
-        cin >> indiceCliente;
-    }
-
-    /*obtiene los datos del cliente seleccionado y los guarda en variables locales
-     para usarlos en la facturacion y aplicacion de descuentos*/
-    int idx = indiceCliente - 1;
-    string nombreCliente = NombresClientes[idx];
-    string tipoCliente = tiposClientesRegistrados[idx];
-    int edadCliente = edadesClientes[idx];
-    string sexoCliente = sexosClientes[idx];
-
-    int opcionDia = 0;
-    string diaSemana = "";
-    mostrarMenuDiasSemana();
-    cin >> opcionDia;
-    diaSemana = MenuDiaSemana(opcionDia);
-    while (diaSemana == "") {
-        cout << "Dia invalido. Seleccione un numero del 1 al 7: ";
-        cin >> opcionDia;
-        diaSemana = MenuDiaSemana(opcionDia);
-    }
-
-    // Variables para almacenar las cantidades de cada producto a facturar
-    int cantMartillo = 0;
-    int cantDestornillador = 0;
-    int cantPala = 0;
-    int cantCintaMetrica = 0;
-
-    //ciclo para permitir agregar varios productos al carrito de facturacion
-    int agregarOtro = 1;
-    while (agregarOtro == 1) {
-        mostrarInventario(false);
-
-        int prodSeleccionado = 0;
-        cout << "\nSeleccione el numero de producto a agregar (1 a "
-             << nombresProductosInventario.size() << "): ";
-        cin >> prodSeleccionado;
-
-        while (prodSeleccionado < 1 || prodSeleccionado > (int)nombresProductosInventario.size()) {
-            cout << "Producto no valido. Seleccione un numero entre 1 y "
-                 << nombresProductosInventario.size() << ": ";
-            cin >> prodSeleccionado;
-        }
-
-        // Determina la cantidad actual del producto seleccionado en el carrito
-        int posicionProducto = prodSeleccionado - 1;
-        int cantidadActualProd = 0;
-        if (posicionProducto == 0) cantidadActualProd = cantMartillo;
-        else if (posicionProducto == 1) cantidadActualProd = cantDestornillador;
-        else if (posicionProducto == 2) cantidadActualProd = cantPala;
-        else if (posicionProducto == 3) cantidadActualProd = cantCintaMetrica;
-
-        // Calcula la cantidad máxima disponible en inventario para el producto seleccionado
-        int maxRestante = existenciasProductosInventario[posicionProducto] - cantidadActualProd;
-        if (maxRestante <= 0) {
-            cout << "Ya alcanzo el maximo disponible en inventario para "
-                 << nombresProductosInventario[posicionProducto] << "." << endl;
-        } else {
-            int cantNueva = -1;
-            cout << "Ingrese la cantidad de " << nombresProductosInventario[posicionProducto]
-                 << "maximo disponible a agregar: " << maxRestante << "): ";
-            cin >> cantNueva;
-
-            while (cantNueva < 0 || cantNueva > maxRestante) {
-                cout << "Cantidad invalida. Ingrese un entero entre 0 y "
-                     << maxRestante << ": ";
-                cin >> cantNueva;
-            }
-// Actualiza la cantidad del producto seleccionado en el carrito
-            if (posicionProducto == 0) cantMartillo += cantNueva;
-            else if (posicionProducto == 1) cantDestornillador += cantNueva;
-            else if (posicionProducto == 2) cantPala += cantNueva;
-            else if (posicionProducto == 3) cantCintaMetrica += cantNueva;
-
-            cout << "[AGREGADO] " << nombresProductosInventario[posicionProducto]
-                 << " en carrito: " << (cantidadActualProd + cantNueva) << " unidades." << endl;
-        }
-
-        cout << "\nDesea agregar otro producto? (1 = Si, 2 = No): ";
-        cin >> agregarOtro;
-        while (agregarOtro != 1 && agregarOtro != 2) {
-            cout << "Opcion no valida. Ingrese 1 para Si o 2 para No: ";
-            cin >> agregarOtro;
+    bool hayPendientes = false;
+    for (int i = 0; i < (int)baldeIndiceCliente.size(); i++) {
+        int tot = baldeCantMartillo[i] + baldeCantDestornillador[i] + baldeCantPala[i] + baldeCantCintaMetrica[i];
+        if (!baldeFacturado[i] && tot > 0) {
+            hayPendientes = true;
+            break;
         }
     }
-// Calcula el total de productos comprados
+
+    if (!hayPendientes) {
+        cout << "\nNo hay cotizaciones pendientes en el balde de compras para facturar." << endl;
+        return;
+    }
+
+    int idxBalde = -1;
+    if (idxBaldePreseleccionado >= 0 &&
+        idxBaldePreseleccionado < (int)baldeIndiceCliente.size() &&
+        !baldeFacturado[idxBaldePreseleccionado]) {
+        idxBalde = idxBaldePreseleccionado;
+    } else {
+        mostrarHistorialBalde();
+        int indiceElegido = 0;
+        cout << "\nSeleccione el indice de la cotizacion/carrito a facturar (1 a "
+             << baldeIndiceCliente.size() << "): ";
+        cin >> indiceElegido;
+        while (indiceElegido < 1 || indiceElegido > (int)baldeIndiceCliente.size() || baldeFacturado[indiceElegido - 1]) {
+            cout << "Error. Seleccione un indice pendiente valido (1 a "
+                 << baldeIndiceCliente.size() << "): ";
+            cin >> indiceElegido;
+        }
+        idxBalde = indiceElegido - 1;
+    }
+
+    int idxCliente = baldeIndiceCliente[idxBalde];
+    int codigoCliente = idxCliente + 1;
+    string nombreCliente = NombresClientes[idxCliente];
+    int edadCliente = edadesClientes[idxCliente];
+    string sexoCliente = sexosClientes[idxCliente];
+
+    int cantMartillo = baldeCantMartillo[idxBalde];
+    int cantDestornillador = baldeCantDestornillador[idxBalde];
+    int cantPala = baldeCantPala[idxBalde];
+    int cantCintaMetrica = baldeCantCintaMetrica[idxBalde];
+
     int totalProductosComprados = cantMartillo + cantDestornillador + cantPala + cantCintaMetrica;
-
     if (totalProductosComprados <= 0) {
         cout << "\nDebe seleccionar al menos 1 producto con cantidad mayor a 0 para facturar." << endl;
         return;
     }
-// Solicita el metodo de pago y valida la opcion seleccionada
+
+    // valida que no exceda existencias del inventario
+    if (cantMartillo > existenciasProductosInventario[0] ||
+        cantDestornillador > existenciasProductosInventario[1] ||
+        cantPala > existenciasProductosInventario[2] ||
+        cantCintaMetrica > existenciasProductosInventario[3]) {
+        cout << "\nError: la cantidad solicitada excede las existencias disponibles en inventario." << endl;
+        return;
+    }
+
+    // identifica el tipo de cliente segun las unidades llevadas
+    string tipoIdentificado = identificarTipoPorUnidades(totalProductosComprados);
+    tiposClientesRegistrados[idxCliente] = tipoIdentificado;
+
+    cout << "\n--- MODULO DE FACTURACION ---" << endl;
+    if (tipoIdentificado == "Detalle") {
+        cout << "Cliente identificado como detalles" << endl;
+    } else if (tipoIdentificado == "Mayorista") {
+        cout << "Cliente identificado como mayorista" << endl;
+    } else {
+        cout << "Cliente identificado como empresa" << endl;
+    }
+
+    double subtotal = (cantMartillo * preciosProductosInventario[0]) +
+                      (cantDestornillador * preciosProductosInventario[1]) +
+                      (cantPala * preciosProductosInventario[2]) +
+                      (cantCintaMetrica * preciosProductosInventario[3]);
+
+    cout << fixed << setprecision(2);
+    cout << "Subtotal a cancelar: L. " << subtotal << endl;
+
+    // solicita metodo de pago (sin estado aprobado/rechazada en credito)
     int tipoPago = 0;
     string marcaTarjeta = "";
-    bool tarjetaBloqueada = false;
+    string nombreMetodoPago = "";
 
     cout << "\n--- METODOS DE PAGO ---" << endl;
     cout << "1. Efectivo" << endl;
@@ -477,14 +688,15 @@ void facturacion() {
     cout << "Seleccione metodo de pago (1-3): ";
     cin >> tipoPago;
 
-    //ciclo para validar que el metodo de pago sea 1, 2 o 3
     while (tipoPago < 1 || tipoPago > 3) {
         cout << "Metodo de pago invalido. Seleccione 1, 2 o 3: ";
         cin >> tipoPago;
     }
 
-    // Si el metodo de pago es tarjeta de credito, solicita la marca y valida que sea Visa o Mastercard
-    if (tipoPago == 2) {
+    if (tipoPago == 1) {
+        nombreMetodoPago = "Efectivo";
+    } else if (tipoPago == 2) {
+        nombreMetodoPago = "Tarjeta de credito";
         cout << "Ingrese la marca de la tarjeta de credito (Visa / Mastercard): ";
         cin >> marcaTarjeta;
         string marcaMin = convertirMinusculas(marcaTarjeta);
@@ -494,101 +706,65 @@ void facturacion() {
             marcaMin = convertirMinusculas(marcaTarjeta);
         }
         marcaTarjeta = (marcaMin == "visa" ? "Visa" : "Mastercard");
-
-        // Solicita el estado de la tarjeta y valida que sea 1 (Activa) o 2 (Bloqueada/Rechazada)
-        int estadoTarjeta = 0;
-        cout << "Estado de la tarjeta (1 = Activa/Aprobada, 2 = Bloqueada/Rechazada): ";
-        cin >> estadoTarjeta;
-        while (estadoTarjeta != 1 && estadoTarjeta != 2) {
-            cout << "Estado invalido. Ingrese 1 (Activa) o 2 (Bloqueada/Rechazada): ";
-            cin >> estadoTarjeta;
-        }
-        if (estadoTarjeta == 2) {
-            tarjetaBloqueada = true;
-            cout << "\nLa tarjeta de credito esta bloqueada o rechazada. Compra cancelada." << endl;
-            return;
-        }
+        nombreMetodoPago = "Tarjeta de credito (" + marcaTarjeta + ")";
     } else if (tipoPago == 3) {
-        if (tipoCliente != "Mayorista") {
-            cout << "\nLa tarjeta de debito solo se acepta para clientes de tipo Mayorista. Compra cancelada." << endl;
+        if (tipoIdentificado != "Mayorista") {
+            cout << "\nLa tarjeta de debito solo se acepta para clientes de tipo Mayorista (6 a 12 unidades). Compra cancelada." << endl;
             return;
         }
+        nombreMetodoPago = "Tarjeta de debito";
     }
 
-    /*calcula el subtotal*/
-    double subtotal = (cantMartillo * preciosProductosInventario[0]) +
-                      (cantDestornillador * preciosProductosInventario[1]) +
-                      (cantPala * preciosProductosInventario[2]) +
-                      (cantCintaMetrica * preciosProductosInventario[3]);
-
-//calculo de descuentos
-
+    // calculo de descuentos y muestra unicamente los que aplican
     double descuento = 0.0;
+    cout << "\n--- DESCUENTOS APLICADOS ---" << endl;
+    bool huboDescuento = false;
 
-/*si el tipo de client es Detalle y el dia es miercoles o
- viernes y compro Cinta metrica, aplica 2% de descuento*/
-
-    if (tipoCliente == "Detalle") {
-        if (diaSemana == "miercoles" || diaSemana == "viernes") {
-            if (cantCintaMetrica > 0) {
-                descuento += 2.0;
-                cout << "DESCUENTO APLICADO +2% Detalle (dia " << diaSemana << " e incluye Cinta metrica)." << endl;
-            } else {
-                cout << "SIN DESCUENTO DETALLE No aplica 2% porque no incluyo Cinta metrica." << endl;
-            }
-        } else {
-            cout << "SIN DESCUENTO DETALLE No aplica 2% porque hoy es " << diaSemana << " (requiere miercoles o viernes con Cinta metrica)." << endl;
+    // Detalle (1 a 5 unidades): 2% miercoles o viernes con Cinta metrica
+    if (tipoIdentificado == "Detalle" && totalProductosComprados >= 1 && totalProductosComprados <= 5) {
+        if ((diaSemanaGlobal == "miercoles" || diaSemanaGlobal == "viernes") && cantCintaMetrica > 0) {
+            descuento += 2.0;
+            huboDescuento = true;
+            cout << "+2% Detalle (" << diaSemanaGlobal << " con Cinta metrica)" << endl;
         }
     }
 
-    /*si el tipo de cliente es Mayorista y el dia es sabado o domingo y 
-    compro Martillo o Destornillador, aplica 4% de descuento*/
-    if (tipoCliente == "Mayorista") {
-        if (diaSemana == "sabado" || diaSemana == "domingo") {
-            if (cantMartillo > 0 || cantDestornillador > 0) {
-                descuento += 4.0;
-                cout << "DESCUENTO APLICADO +4% Mayorista (fin de semana y compra Martillo o Destornillador)." << endl;
-            } else {
-                cout << "SIN DESCUENTO MAYORISTA No aplica 4% porque no compro Martillo ni Destornillador." << endl;
-            }
-        } else {
-            cout << "SIN DESCUENTO MAYORISTA No aplica 4% porque hoy es " << diaSemana << " (requiere sabado o domingo con Martillo o Destornillador)." << endl;
+    // Mayorista (6 a 12 unidades): 4% sabado o domingo con Martillo o Destornillador
+    if (tipoIdentificado == "Mayorista" && totalProductosComprados >= 6 && totalProductosComprados <= 12) {
+        if ((diaSemanaGlobal == "sabado" || diaSemanaGlobal == "domingo") && (cantMartillo > 0 || cantDestornillador > 0)) {
+            descuento += 4.0;
+            huboDescuento = true;
+            cout << "+4% Mayorista (fin de semana con Martillo o Destornillador)" << endl;
         }
     }
 
-    /*si el tipo de cliente es Empresa y el dia es lunes y
-     pago con tarjeta de credito Visa, aplica 8% de descuento*/
-    if (tipoCliente == "Empresa") {
-        if (diaSemana == "lunes") {
-            if (tipoPago == 2 && marcaTarjeta == "Visa") {
-                descuento += 8.0;
-                cout << "DESCUENTO APLICADO +8% Empresa (lunes y pago con tarjeta Visa)." << endl;
-            } else {
-                cout << "SIN DESCUENTO EMPRESA No aplica 8% porque el pago no es con tarjeta de credito Visa." << endl;
-            }
-        } else {
-            cout << "SIN DESCUENTO EMPRESA No aplica 8% porque hoy es " << diaSemana << " (requiere lunes y pago con tarjeta Visa)." << endl;
+    // Empresa (13 o mas unidades): 8% lunes con tarjeta de credito VISA
+    if (tipoIdentificado == "Empresa" && totalProductosComprados >= 13) {
+        if (diaSemanaGlobal == "lunes" && tipoPago == 2 && marcaTarjeta == "Visa") {
+            descuento += 8.0;
+            huboDescuento = true;
+            cout << "+8% Empresa (lunes con tarjeta de credito VISA)" << endl;
         }
     }
 
-    /*si el cliente es adulto mayor (edad > 60), aplica 6% de descuento adicional
-     al subtotal, sin importar el tipo de cliente ni el dia de la semana*/
+    // Adulto mayor (> 60 años): 6% adicional
     if (edadCliente > 60) {
         descuento += 6.0;
-        cout << "DESCUENTO APLICADO +6% Adulto mayor (edad: " << edadCliente << " anos)." << endl;
-    } else {
-        cout << "SIN DESCUENTO ADULTO MAYOR No aplica 6% porque la edad (" << edadCliente << ") no es mayor a 60 anos." << endl;
+        huboDescuento = true;
+        cout << "+6% Adulto mayor (edad: " << edadCliente << " años)" << endl;
     }
 
-    if (sexoCliente == "F" && (diaSemana == "sabado" || diaSemana == "domingo") && tipoPago == 1) {
+    // Mujer (F) en fin de semana (sabado/domingo) con pago en efectivo: 6% adicional
+    if (sexoCliente == "F" && (diaSemanaGlobal == "sabado" || diaSemanaGlobal == "domingo") && tipoPago == 1) {
         descuento += 6.0;
-        cout << "DESCUENTO APLICADO +6% Mujer en fin de semana con pago en efectivo." << endl;
-    } else {
-        cout << "SIN DESCUENTO FIN DE SEMANA EFECTIVO No aplica 6% (requiere sexo F, dia sabado/domingo y pago en efectivo)." << endl;
+        huboDescuento = true;
+        cout << "+6% Mujer en fin de semana con pago en efectivo" << endl;
     }
 
-    /*calcula el monto de descuento, subtotal con descuento, impuesto ISV y total a pagar
-     aplicando los descuentos acumulados y el impuesto del 15%*/
+    if (!huboDescuento) {
+        cout << "No aplicaron descuentos en esta compra." << endl;
+    }
+
     double montoDescuento = subtotal * (descuento / 100.0);
     double subtotalConDescuento = subtotal - montoDescuento;
     double impuestoISV = subtotalConDescuento * 0.15;
@@ -597,21 +773,12 @@ void facturacion() {
     if (totalPagar < 0.0) {
         totalPagar = 0.0;
     }
-//fixed y setprecision para mostrar los valores con 2 decimales
-    cout << fixed << setprecision(2);
-    cout << "\n--- RESUMEN DE FACTURA ---" << endl;
-    cout << "Cliente           : " << nombreCliente << " (" << tipoCliente << ")" << endl;
-    cout << "Subtotal          : L. " << subtotal << endl;
-    cout << "Descuento (" << descuento << "%): -L. " << montoDescuento << endl;
-    cout << "ISV (15%)         : +L. " << impuestoISV << endl;
-    cout << "TOTAL A PAGAR     : L. " << totalPagar << endl;
 
-    /* Solicita el monto recibido en efectivo o el monto exacto a cargar a tarjeta
-     y valida que sea suficiente para cubrir el total a pagar, luego calcula el cambio
-     si aplica y registra la compra en los vectores correspondientes*/
+    // confirmacion de compra segun metodo de pago y calculo de cambio si aplica
     double cambio = 0.0;
     if (tipoPago == 1) {
         double montoRecibido = -1.0;
+        cout << "\nTotal a pagar: L. " << totalPagar << endl;
         cout << "Ingrese monto recibido en efectivo: L. ";
         cin >> montoRecibido;
         while (montoRecibido < totalPagar) {
@@ -623,12 +790,11 @@ void facturacion() {
         if (cambio < 0.0) {
             cambio = 0.0;
         }
-        cout << "Cambio a entregar : L. " << cambio << endl;
-
         clientesPagaronEfectivo.push_back(nombreCliente);
         montosPagadosEfectivo.push_back(totalPagar);
     } else if (tipoPago == 2) {
         double montoTarjeta = -1.0;
+        cout << "\nTotal a pagar: L. " << totalPagar << endl;
         cout << "Ingrese el monto exacto a cargar a tarjeta " << marcaTarjeta << ": L. ";
         cin >> montoTarjeta;
         while (fabs(montoTarjeta - totalPagar) > 0.009) {
@@ -636,77 +802,161 @@ void facturacion() {
                  << totalPagar << "). Ingrese nuevamente: L. ";
             cin >> montoTarjeta;
         }
-        cout << "APROBADO Pago con tarjeta " << marcaTarjeta << " procesado." << endl;
+        cout << "Compra confirmada con tarjeta " << marcaTarjeta << "." << endl;
     } else if (tipoPago == 3) {
-        cout << "APROBADO Pago con tarjeta de debito procesado para cliente Mayorista." << endl;
+        cout << "\nTotal a pagar: L. " << totalPagar << endl;
+        cout << "Compra confirmada con tarjeta de debito." << endl;
     }
 
-    /* Actualiza las existencias de productos en el inventario 
-    y registra los clientes que compraron cada producto
-     para los reportes posteriores, incrementa el contador 
-     de facturas emitidas y acumula el total de ventas */
+    // actualiza inventario, marca cotizacion como facturada y registra reportes
     existenciasProductosInventario[0] -= cantMartillo;
     existenciasProductosInventario[1] -= cantDestornillador;
     existenciasProductosInventario[2] -= cantPala;
     existenciasProductosInventario[3] -= cantCintaMetrica;
+    baldeFacturado[idxBalde] = true;
 
-    if (cantMartillo > 0) {
-        clientesCompraronMartillo.push_back(nombreCliente);
-    }
-    if (cantDestornillador > 0) {
-        clientesCompraronDestornillador.push_back(nombreCliente);
-    }
-    if (cantPala > 0) {
-        clientesCompraronPala.push_back(nombreCliente);
-    }
-    if (cantCintaMetrica > 0) {
-        clientesCompraronCintaMetrica.push_back(nombreCliente);
-    }
+    if (cantMartillo > 0) clientesCompraronMartillo.push_back(nombreCliente);
+    if (cantDestornillador > 0) clientesCompraronDestornillador.push_back(nombreCliente);
+    if (cantPala > 0) clientesCompraronPala.push_back(nombreCliente);
+    if (cantCintaMetrica > 0) clientesCompraronCintaMetrica.push_back(nombreCliente);
 
-    /* Incrementa el contador de facturas emitidas y acumula el total de ventas */
     contadorFacturasEmitidas++;
     acumuladorVentasTotales += totalPagar;
 
-    cout << "\nFACTURA EMITIDA Compra registrada con exito." << endl;
+    string fechaBIOS = "";
+    string horaBIOS = "";
+    obtenerFechaHoraBIOS(fechaBIOS, horaBIOS);
+
+    // impresion de la factura completa en consola (formato tabla)
+    cout << "\n==============================================================" << endl;
+    cout << "               FACTURA - FERRETERIA \"CONSTRU-PUMA\"          " << endl;
+    cout << "==============================================================" << endl;
+    cout << "Fecha BIOS     : " << fechaBIOS << " | Hora BIOS (24h): " << horaBIOS << endl;
+    cout << "Codigo Cliente : " << codigoCliente << endl;
+    cout << "Nombre Cliente : " << nombreCliente << endl;
+    cout << "Edad           : " << edadCliente << " años" << endl;
+    cout << "Sexo           : " << sexoCliente << endl;
+    cout << "Tipo Cliente   : " << tipoIdentificado << endl;
+    cout << "--------------------------------------------------------------" << endl;
+    cout << left << setw(10) << "Codigo"
+         << setw(22) << "Producto"
+         << setw(15) << "Precio/Uni"
+         << setw(10) << "Cantidad"
+         << setw(12) << "Total" << endl;
+    cout << "--------------------------------------------------------------" << endl;
+
+    if (cantMartillo > 0) {
+        cout << left << setw(10) << 1
+             << setw(22) << nombresProductosInventario[0]
+             << setw(15) << preciosProductosInventario[0]
+             << setw(10) << cantMartillo
+             << setw(12) << (cantMartillo * preciosProductosInventario[0]) << endl;
+    }
+    if (cantDestornillador > 0) {
+        cout << left << setw(10) << 2
+             << setw(22) << nombresProductosInventario[1]
+             << setw(15) << preciosProductosInventario[1]
+             << setw(10) << cantDestornillador
+             << setw(12) << (cantDestornillador * preciosProductosInventario[1]) << endl;
+    }
+    if (cantPala > 0) {
+        cout << left << setw(10) << 3
+             << setw(22) << nombresProductosInventario[2]
+             << setw(15) << preciosProductosInventario[2]
+             << setw(10) << cantPala
+             << setw(12) << (cantPala * preciosProductosInventario[2]) << endl;
+    }
+    if (cantCintaMetrica > 0) {
+        cout << left << setw(10) << 4
+             << setw(22) << nombresProductosInventario[3]
+             << setw(15) << preciosProductosInventario[3]
+             << setw(10) << cantCintaMetrica
+             << setw(12) << (cantCintaMetrica * preciosProductosInventario[3]) << endl;
+    }
+
+    cout << "--------------------------------------------------------------" << endl;
+    cout << "Subtotal       : L. " << subtotal << endl;
+    if (descuento > 0.0) {
+        cout << "Descuento (" << descuento << "%): -L. " << montoDescuento << endl;
+    }
+    cout << "ISV (15%)      : +L. " << impuestoISV << endl;
+    cout << "Metodo de pago : " << nombreMetodoPago << endl;
+    if (tipoPago == 1) {
+        cout << "Cambio         : L. " << cambio << endl;
+    }
+    cout << "Total pagado   : L. " << totalPagar << endl;
+    cout << "==============================================================" << endl;
+
+    generarArchivoFacturaTXT(contadorFacturasEmitidas, fechaBIOS, horaBIOS,
+                           codigoCliente, nombreCliente, edadCliente, sexoCliente,
+                           tipoIdentificado, cantMartillo, cantDestornillador,
+                           cantPala, cantCintaMetrica, subtotal, descuento,
+                           montoDescuento, impuestoISV, totalPagar, nombreMetodoPago, cambio);
+
+    cout << "\nGracias por su compra" << endl;
 }
 
+// modulo para revisar o facturar cotizaciones guardadas en el balde de compras
+void ModuloBaldeCompras() {
+    if (baldeIndiceCliente.empty()) {
+        cout << "\nEl balde de compras / historial de cotizaciones esta vacio." << endl;
+        return;
+    }
 
-// MODULO 4: REPORTES
+    mostrarHistorialBalde();
 
+    int opcionBalde = 0;
+    cout << "\nDesea facturar una cotizacion/carrito por indice? (1 = Si, 2 = No / Volver): ";
+    cin >> opcionBalde;
+    while (opcionBalde != 1 && opcionBalde != 2) {
+        cout << "Error. Ingrese 1 para Si o 2 para No: ";
+        cin >> opcionBalde;
+    }
 
-/*funcion para generar un reporte de clientes que compraron por tipo de producto,
- mostrando los nombres de los clientes que adquirieron cada producto*/
+    if (opcionBalde == 1) {
+        facturacion(-1);
+    }
+}
+
+// MODULO 4: REPORTES (en formato tabla y con exportacion .txt en resumen general)
 
 void reporteClientesPorProducto() {
     cout << "\n--- REPORTE: CLIENTES POR TIPO DE PRODUCTO ---" << endl;
+    cout << left << setw(20) << "Producto" << setw(35) << "Cliente" << endl;
+    cout << "-------------------------------------------------------" << endl;
 
-    cout << "\n* Martillo:" << endl;
-    if (clientesCompraronMartillo.empty()) cout << "  (Ningun cliente)" << endl;
-    for (int i = 0; i < (int)clientesCompraronMartillo.size(); i++) {
-        cout << "  - " << clientesCompraronMartillo[i] << endl;
+    if (clientesCompraronMartillo.empty()) {
+        cout << left << setw(20) << "Martillo" << setw(35) << "(Ningun cliente)" << endl;
+    } else {
+        for (int i = 0; i < (int)clientesCompraronMartillo.size(); i++) {
+            cout << left << setw(20) << "Martillo" << setw(35) << clientesCompraronMartillo[i] << endl;
+        }
     }
 
-    cout << "\n* Destornillador:" << endl;
-    if (clientesCompraronDestornillador.empty()) cout << "  (Ningun cliente)" << endl;
-    for (int i = 0; i < (int)clientesCompraronDestornillador.size(); i++) {
-        cout << "  - " << clientesCompraronDestornillador[i] << endl;
+    if (clientesCompraronDestornillador.empty()) {
+        cout << left << setw(20) << "Destornillador" << setw(35) << "(Ningun cliente)" << endl;
+    } else {
+        for (int i = 0; i < (int)clientesCompraronDestornillador.size(); i++) {
+            cout << left << setw(20) << "Destornillador" << setw(35) << clientesCompraronDestornillador[i] << endl;
+        }
     }
 
-    cout << "\n* Pala:" << endl;
-    if (clientesCompraronPala.empty()) cout << "  (Ningun cliente)" << endl;
-    for (int i = 0; i < (int)clientesCompraronPala.size(); i++) {
-        cout << "  - " << clientesCompraronPala[i] << endl;
+    if (clientesCompraronPala.empty()) {
+        cout << left << setw(20) << "Pala" << setw(35) << "(Ningun cliente)" << endl;
+    } else {
+        for (int i = 0; i < (int)clientesCompraronPala.size(); i++) {
+            cout << left << setw(20) << "Pala" << setw(35) << clientesCompraronPala[i] << endl;
+        }
     }
 
-    cout << "\n* Cinta metrica:" << endl;
-    if (clientesCompraronCintaMetrica.empty()) cout << "  (Ningun cliente)" << endl;
-    for (int i = 0; i < (int)clientesCompraronCintaMetrica.size(); i++) {
-        cout << "  - " << clientesCompraronCintaMetrica[i] << endl;
+    if (clientesCompraronCintaMetrica.empty()) {
+        cout << left << setw(20) << "Cinta metrica" << setw(35) << "(Ningun cliente)" << endl;
+    } else {
+        for (int i = 0; i < (int)clientesCompraronCintaMetrica.size(); i++) {
+            cout << left << setw(20) << "Cinta metrica" << setw(35) << clientesCompraronCintaMetrica[i] << endl;
+        }
     }
 }
-
-/*funcion para generar un reporte de clientes que pagaron en efectivo,
- mostrando los nombres de los clientes y el monto que pagaron*/
 
 void reporteClientesEfectivo() {
     cout << "\n--- REPORTE: CLIENTES QUE PAGARON EN EFECTIVO ---" << endl;
@@ -715,26 +965,48 @@ void reporteClientesEfectivo() {
         cout << "  (No hay compras registradas en efectivo)" << endl;
         return;
     }
+    cout << left << setw(8) << "N°" << setw(28) << "Cliente" << setw(15) << "Monto (L.)" << endl;
+    cout << "---------------------------------------------------" << endl;
     for (int i = 0; i < (int)clientesPagaronEfectivo.size(); i++) {
-        cout << (i + 1) << ". " << clientesPagaronEfectivo[i]
-             << " | Monto: L. " << montosPagadosEfectivo[i] << endl;
+        cout << left << setw(8) << (i + 1)
+             << setw(28) << clientesPagaronEfectivo[i]
+             << setw(15) << montosPagadosEfectivo[i] << endl;
     }
 }
 
-/*funcion para generar un reporte de resumen general de facturacion,
- mostrando el total de clientes registrados, total de facturas emitidas
- y el acumulado de ventas totales*/
 void reporteResumenGeneral() {
     cout << fixed << setprecision(2);
     cout << "\n--- RESUMEN GENERAL DE FACTURACION ---" << endl;
-    cout << "Total de clientes registrados : " << NombresClientes.size() << endl;
-    cout << "Total de facturas emitidas    : " << contadorFacturasEmitidas << endl;
-    cout << "Acumulado de ventas (L.)      : L. " << acumuladorVentasTotales << endl;
+    cout << left << setw(34) << "Concepto" << setw(20) << "Valor" << endl;
+    cout << "------------------------------------------------------" << endl;
+    cout << left << setw(34) << "Total de clientes registrados" << setw(20) << NombresClientes.size() << endl;
+    cout << left << setw(34) << "Total de facturas emitidas" << setw(20) << contadorFacturasEmitidas << endl;
+    cout << left << setw(34) << "Acumulado de ventas (L.)" << setw(20) << acumuladorVentasTotales << endl;
+    cout << "------------------------------------------------------" << endl;
+
+    string fechaBIOS = "";
+    string horaBIOS = "";
+    obtenerFechaHoraBIOS(fechaBIOS, horaBIOS);
+
+    ofstream archivoResumen("Resumen_General_Ventas.txt");
+    if (archivoResumen.is_open()) {
+        archivoResumen << fixed << setprecision(2);
+        archivoResumen << "======================================================" << endl;
+        archivoResumen << "       RESUMEN GENERAL DE VENTAS - CONSTRU-PUMA     " << endl;
+        archivoResumen << "======================================================" << endl;
+        archivoResumen << "Fecha BIOS: " << fechaBIOS << " | Hora BIOS (24h): " << horaBIOS << endl;
+        archivoResumen << "------------------------------------------------------" << endl;
+        archivoResumen << left << setw(34) << "Concepto" << setw(20) << "Valor" << endl;
+        archivoResumen << "------------------------------------------------------" << endl;
+        archivoResumen << left << setw(34) << "Total de clientes registrados" << setw(20) << NombresClientes.size() << endl;
+        archivoResumen << left << setw(34) << "Total de facturas emitidas" << setw(20) << contadorFacturasEmitidas << endl;
+        archivoResumen << left << setw(34) << "Acumulado de ventas (L.)" << setw(20) << acumuladorVentasTotales << endl;
+        archivoResumen << "======================================================" << endl;
+        archivoResumen.close();
+        cout << "[ARCHIVO GENERADO] Resumen guardado en Resumen_General_Ventas.txt" << endl;
+    }
 }
 
-
-/*funcion para gestionar el modulo de reportes, permite seleccionar
- el tipo de reporte a generar y valida que haya al menos una factura emitida*/
 void ModuloReportes() {
     if (contadorFacturasEmitidas <= 0) {
         cout << "\n======================================================" << endl;
@@ -742,14 +1014,8 @@ void ModuloReportes() {
         cout << "Aun no se ha realizado ninguna compra en el sistema." << endl;
         cout << "Debe emitir al menos una factura para ver los reportes." << endl;
         cout << "======================================================" << endl;
-        cin.ignore();
-        cout << "Presione Enter para regresar al menu principal...";
-        cin.get();
         return;
     }
-
-    /*muestra el menu de reportes y permite seleccionar el tipo de reporte a generar,
-    valida que la opcion seleccionada sea correcta y llama a la funcion correspondiente*/
 
     int opcionReporte = 0;
     do {
@@ -767,7 +1033,6 @@ void ModuloReportes() {
             continue;
         }
 
-        /*llama a la funcion correspondiente segun la opcion de reporte seleccionada*/
         switch (opcionReporte) {
             case 1:
                 reporteClientesPorProducto();
@@ -782,9 +1047,19 @@ void ModuloReportes() {
     } while (opcionReporte != 4);
 }
 
-//funcion para iniciar el programa
+// funcion para iniciar el programa
 int main() {
     inventarioBase();
+
+    int opcionDia = 0;
+    mostrarMenuDiasSemana();
+    cin >> opcionDia;
+    diaSemanaGlobal = MenuDiaSemana(opcionDia);
+    while (diaSemanaGlobal == "") {
+        cout << "Error. Dia invalido (menor que 1 o mayor que 7). Ingrese 1 a 7: ";
+        cin >> opcionDia;
+        diaSemanaGlobal = MenuDiaSemana(opcionDia);
+    }
 
     int opcionPrincipal = 0;
     do {
@@ -792,23 +1067,20 @@ int main() {
         cin >> opcionPrincipal;
 
         if (opcionPrincipal < 1 || opcionPrincipal > 5) {
-            cout << "\n Opcion no valida. Ingrese una opcion entre 1 y 5." << endl;
+            cout << "\nOpcion no valida. Ingrese una opcion entre 1 y 5." << endl;
             opcionPrincipal = 0;
             continue;
         }
-
-        /*llama a la funcion correspondiente segun la opcion principal seleccionada,
-        valida que la opcion seleccionada sea correcta y permite salir del programa*/
 
         switch (opcionPrincipal) {
             case 1:
                 ModuloClientes();
                 break;
             case 2:
-                facturacion();
+                ModuloInventario();
                 break;
             case 3:
-                mostrarInventario(true);
+                ModuloBaldeCompras();
                 break;
             case 4:
                 ModuloReportes();
