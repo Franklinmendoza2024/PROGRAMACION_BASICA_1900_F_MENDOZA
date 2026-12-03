@@ -179,7 +179,7 @@ void inventarioBase() {
 void mostrarMenuPrincipal() {
     cout << endl;
     cout << "+------------------------------------------------------+" << endl;
-    cout << "|        FERRETERIA \"CONSTRU-PUMA\" - SISTEMA BASE      |" << endl;
+    cout << "|        FERRETERIA \"CONSTRU-PUMA\"    |" << endl;
     cout << "+------------------------------------------------------+" << endl;
     cout << "|  1. Modulo de Clientes                               |" << endl;
     cout << "|  2. Modulo de Inventario                             |" << endl;
@@ -282,6 +282,7 @@ void ingresarCliente() {
 
 /* funcion para buscar un cliente por nombre o parte del nombre,
  ignorando mayusculas y minusculas */
+ //se uso metodo de busqueda lineal 
 void buscarCliente() {
     if (NombresClientes.empty()) {
         cout << "\nNo hay clientes registrados todavía." << endl;
@@ -316,6 +317,7 @@ void buscarCliente() {
 }
 
 // funcion para mostrar todos los clientes registrados en el sistema en formato tabla
+// no se uso metodo de ordenamiento, se muestran en el orden que fueron ingresados
 void mostrarTodosLosClientes() {
     if (NombresClientes.empty()) {
         cout << "\nNo hay clientes registrados." << endl;
@@ -501,7 +503,7 @@ void ModuloInventario() {
  
     //opcion Inv = opcion de inventario, para agregar productos al balde de compras
     int opcionInv = 0;
-    cout << "\nDesea agregar producto a balde de compras? (1 = Sí, 2 = No / Volver): ";
+    cout << "\nDesea agregar producto a balde de compras? (1 = Sí, 2 = No): ";
     cin >> opcionInv;
     limpiarEntradaInvalida();
     while (opcionInv != 1 && opcionInv != 2) {
@@ -595,7 +597,7 @@ void ModuloInventario() {
 
         // Opcion para borrar o reducir un producto del carrito actual
         int borrarAlgo = 0;
-        cout << "\n¿Desea quitar/borrar algún producto de esta cotización? (1 = Sí, 2 = No): ";
+        cout << "\n¿Desea editar/borrar algún producto de esta cotización? (1 = Sí, 2 = No): ";
         cin >> borrarAlgo;
         limpiarEntradaInvalida();
         while (borrarAlgo != 1 && borrarAlgo != 2) {
@@ -1072,7 +1074,7 @@ void facturacion(int idxBaldePreseleccionado = -1) {
 // modulo para revisar, editar o facturar cotizaciones guardadas en el balde de compras
 void ModuloBaldeCompras() {
     if (baldeIndiceCliente.empty()) {
-        cout << "\nEl balde de compras / historial de cotizaciones está vacío." << endl;
+        cout << "\nEl balde de compras está vacío." << endl;
         return;
     }
 
