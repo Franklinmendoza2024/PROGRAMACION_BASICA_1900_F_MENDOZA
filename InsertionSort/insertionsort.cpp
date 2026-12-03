@@ -29,7 +29,7 @@ while ((pos>0) &&  (numeros[pos-1]) > aux ){
     pos--;
     //decrementa pos en 1 (pos = pos - 1).
 numeros[pos] = aux; 
-//coloca el valor de aux en la posición pos actual.
+//coloca el valor de aux en la posición pos actual
 }
 }
 //recorre los índices de 0 a 4 de izquierda a derecha
