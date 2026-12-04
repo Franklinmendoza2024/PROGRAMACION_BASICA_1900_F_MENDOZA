@@ -1,22 +1,21 @@
 +-------------------------------------------------------------------------+
 |              FERRETERIA "CONSTRU-PUMA" - FACTURA #1              |
 +-------------------------------------------------------------------------+
-| Fecha: 03/12/2026  | Hora  (24h): 09:16:08                    |
-| Código Cliente : 2                                                     |
-| Nombre Cliente : Saul Coello                                           |
-| Edad           : 26 años                                              |
-| Sexo           : M                                                     |
-| Tipo Cliente   : Empresa                                               |
+| Fecha: 04/12/2026  | Hora  (24h): 10:08:25                    |
+| Código Cliente : 1                                                     |
+| Nombre Cliente : jkiunhskj bn                                          |
+| Edad           : 34 años                                              |
+| Sexo           : F                                                     |
+| Tipo Cliente   : Detalle                                               |
 +--------+--------------------+---------------+----------+-------------+
 | CODIGO |      PRODUCTO      |  PRECIO UNID. | CANTIDAD |    TOTAL    |
 +--------+--------------------+---------------+----------+-------------+
-| 1      | Martillo           | L. 50.00      | 145      | L. 7250.00   |
+| 1      | Martillo           | L. 50.00      | 1        | L. 50.00     |
 +--------+--------------------+---------------+----------+-------------+
-Subtotal       : L. 7250.00
-ISV (15%)      : +L. 1087.50
-Método de pago : Efectivo
-Cambio         : L. 1662.50
-Total pagado   : L. 8337.50
+Subtotal       : L. 50.00
+ISV (15%)      : +L. 7.50
+Método de pago : Tarjeta de crédito (Visa)
+Total pagado   : L. 57.50
 ===========================================================================
                            Gracias por su compra                           
 ===========================================================================
