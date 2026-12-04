@@ -25,6 +25,7 @@ using namespace std;
 
 // Definicion de vectores de cliente
 vector<string> NombresClientes;
+
 vector<string> tiposClientesRegistrados; // Se asigna automaticamente segun unidades compradas
 vector<int> edadesClientes;
 vector<string> sexosClientes;            // "F" o "M"
@@ -249,7 +250,7 @@ void ingresarCliente() {
         cin >> edadIngresada;
         limpiarEntradaInvalida();
     }
-
+ 
     string sexoIngresado;
     cout << "Ingrese el sexo del cliente (F para Femenino / M para Masculino): ";
     cin >> sexoIngresado;
@@ -382,7 +383,7 @@ bool quitarProductoDeCarrito(int idxCarrito) {
         cout << "\nEste carrito de compras / cotización no tiene productos para borrar." << endl;
         return false;
     }
-
+ //muestra la tabla de productos en el carrito de compras
     cout << "\n+--------+--------------------+-------------+" << endl;
     cout << "| CODIGO |      PRODUCTO      | EN CARRITO  |" << endl;
     cout << "+--------+--------------------+-------------+" << endl;
