@@ -1,21 +1,25 @@
 +-------------------------------------------------------------------------+
 |              FERRETERIA "CONSTRU-PUMA" - FACTURA #1              |
 +-------------------------------------------------------------------------+
-| Fecha: 04/12/2026  | Hora  (24h): 10:08:25                    |
+| Fecha: 04/12/2026  | Hora  (24h): 10:45:13                    |
 | Código Cliente : 1                                                     |
-| Nombre Cliente : jkiunhskj bn                                          |
-| Edad           : 34 años                                              |
-| Sexo           : F                                                     |
+| Nombre Cliente : Angel Coello                                          |
+| Edad           : 20 años                                              |
+| Sexo           : M                                                     |
 | Tipo Cliente   : Detalle                                               |
 +--------+--------------------+---------------+----------+-------------+
 | CODIGO |      PRODUCTO      |  PRECIO UNID. | CANTIDAD |    TOTAL    |
 +--------+--------------------+---------------+----------+-------------+
 | 1      | Martillo           | L. 50.00      | 1        | L. 50.00     |
 +--------+--------------------+---------------+----------+-------------+
-Subtotal       : L. 50.00
-ISV (15%)      : +L. 7.50
-Método de pago : Tarjeta de crédito (Visa)
-Total pagado   : L. 57.50
+| 2      | Destornillador     | L. 40.00      | 2        | L. 80.00     |
++--------+--------------------+---------------+----------+-------------+
+Subtotal       : L. 130.00
+Descuento      : L. 0.00 (Sin descuentos aplicados)
+ISV (15%)      : +L. 19.50
+Método de pago : Efectivo
+Cambio         : L. 0.50
+Total pagado   : L. 149.50
 ===========================================================================
                            Gracias por su compra                           
 ===========================================================================
