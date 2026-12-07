@@ -1,0 +1,26 @@
++-------------------------------------------------------------------------+
+|              ESTADISTICAS DEL DIA - PUMA MEGAPACA                       |
++-------------------------------------------------------------------------+
+Fecha: 06/12/2026 | Hora (24h): 18:51:01
+1. Producto más vendido          : Blazer (9 und.)
+2. Producto menos vendido        : Camiseta básica (0 und.)
+3. Ganancia por categoría        :
+   - Ropa Casual       : L. 0.00 (0 und.)
+   - Ropa de Oficina   : L. 10800.00 (9 und.)
+   - Calzado           : L. 0.00 (0 und.)
+   - Accesorios        : L. 480.00 (3 und.)
+4. Total descuentos              : L. 1046.72
+   - Cantidad > 3 und. por producto: L. 432.00
+   - Monto de compra               : L. 414.72
+   - Canje de puntos               : L. 200.00
+5. Total ISV                     : L. 1534.99
+6. Total vendido (Lps. y USD)    : L. 12104.76 | $458.17
+7. Método de pago más utilizado  : Efectivo (1 ventas)
+8. Producto con mayor ingreso      : Blazer (L. 10800.00)
+9. Producto con mayor descuento  : Blazer (L. 432.00)
+10. Producto menor inv. restante : Blazer (1 und.)
+11. Total de puntos generados    : 654 pts
+12. Total de puntos canjeados    : 300 pts
+13. Total recargos por tarjeta   : L. 336.49
+14. Total descuentos financieros : L. 614.72
+===========================================================================

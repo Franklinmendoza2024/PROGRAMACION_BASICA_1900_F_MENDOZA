@@ -180,7 +180,7 @@ void mostrarMenuPrincipal() {
     cout << "|  3. Modulo Carrito de Compras                        |" << endl;
     cout << "|  4. Modulo de Reportes                               |" << endl;
     cout << "|  5. Salir del programa                               |" << endl;
-    cout << "+------------------------------------------------------+" << endl;
+    cout << "+------------------------------------------------------+" << endl; 
     cout << "Seleccione una opción: ";
 }
 
@@ -250,7 +250,7 @@ void ingresarCliente() {
         cin >> edadIngresada;
         limpiarEntradaInvalida();
     }
- 
+    
     string sexoIngresado;
     cout << "Ingrese el sexo del cliente (F para Femenino / M para Masculino): ";
     cin >> sexoIngresado;
