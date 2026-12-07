@@ -28,10 +28,6 @@ const double TASA_ISV = 0.15;
 const double RECARGO_TARJETA = 0.03;
 const double COMISION_ACH = 40.00;
 
-// ============================================================================
-// VECTORES DEL SISTEMA (SIN MATRICES)
-// ============================================================================
-
 // vectores de productos, su código, categoría, nombre, precio, inventario y puntos por producto
 vector<int> codigosProd;
 vector<string> categoriasProd;
