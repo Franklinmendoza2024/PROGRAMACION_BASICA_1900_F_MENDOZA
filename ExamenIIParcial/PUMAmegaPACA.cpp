@@ -7,9 +7,9 @@
   FRANKLIN OMAR MENDOZA SANCHEZ
   20241002543
 
-  No se agregaron matrices, en el pdf lo solicita,
-  pero no estoy familiarizado con las matrices por ende se dejo 
-  solamente con vectores y funciones
+  No se agregaron matrices, en el pdf lo solicita, dado que el
+  tema de matrices no se vio en clase y no estoy familiarizado 
+  con las matrices se dejo solamente con vectores y funciones
 */
 #include <iostream>
 #include <iomanip>
