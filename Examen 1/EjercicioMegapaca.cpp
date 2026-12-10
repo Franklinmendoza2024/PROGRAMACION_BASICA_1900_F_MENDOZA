@@ -5,11 +5,14 @@ using namespace std;
 
 int main() {
     // Variables de control principal
-    string nombreCliente;
+    //permite al usuario ingresar multiples clientes y realizar compras
+   string nombreCliente;
     char sexoCliente;
     int edadCliente, tipoCliente, metodoPago;
     char continuarCliente = 'S';
 
+    //se usan para estadisticas finales del dia
+    //inicializan en cero para acumular datos de todos los clientes
     int clientesAtendidos = 0;
     double ventasTotalesLps = 0;
     double totalDescuentosDia = 0;
@@ -19,6 +22,7 @@ int main() {
     int contTransferencia = 0;
 
     // Inventarios iniciales
+    //sotock de cada producto, se van actualizando a medida que se venden
     double stock1 = 40, stock2 = 30, stock3 = 20;   // Casual
     double stock4 = 18, stock5 = 15, stock6 = 10;   // Oficina
     double stock7 = 16, stock8 = 12, stock9 = 25;   // Calzado
@@ -57,6 +61,7 @@ int main() {
             }
         } while (edadCliente < 16 || edadCliente > 90);
 
+        // Seleccion del tipo de cliente
         do {
             cout << "\nTipo de cliente:\n";
             cout << "1. Regular (5% descuento en Ropa Casual)\n";
@@ -75,6 +80,13 @@ int main() {
         int puntosCliente = 0;
 
         // Cantidades compradas por producto en esta factura
+        // Se usan para calcular descuentos por combinacion de productos
+        /*si un cliente compra 2 productos de la misma categoria,
+         se le aplica un descuento adicional*/
+         //c1, c2, c3 para ropa casual
+         //c4, c5, c6 para ropa de oficina  
+         //c7, c8, c9 para calzado
+         //c10, c11, c12 para accesorios
         double c1 = 0, c2 = 0, c3 = 0, c4 = 0, c5 = 0, c6 = 0;
         double c7 = 0, c8 = 0, c9 = 0, c10 = 0, c11 = 0, c12 = 0;
 
@@ -161,6 +173,10 @@ int main() {
                     bool stockOk = false;
                     double precioUnitario = 0;
 
+                    /*si el codigo es valido y hay stock disponible 
+                    entonces se realiza la venta*/
+        
+
                     if (codigo == 1) {
                         if (cantidad <= stock1) { stock1 -= cantidad; stockOk = true; precioUnitario = 180.00; c1 += cantidad; v1 += cantidad; subtotalCasual += precioUnitario * cantidad; puntosCliente += 10 * (int)cantidad; }
                         else cout << "Stock insuficiente. Disponible: " << stock1 << "\n";
@@ -213,6 +229,7 @@ int main() {
                 }
             }
         }
+//suma de subtotales de todas las categorias para el cliente actual
 
         subtotalCliente = subtotalCasual + subtotalOficina + subtotalCalzado + subtotalAccesorios;
 
@@ -225,37 +242,62 @@ int main() {
 
         // --- CALCULO DE DESCUENTOS ---
         double descTipoCliente = 0;
+        //si el cliente es regular, se le aplica 5% de descuento en ropa casual
         if (tipoCliente == 1) {
             descTipoCliente = subtotalCasual * 0.05;
+
+            //si el cliente es premium, se le aplica 10% de descuento en calzado y accesorios
         } else if (tipoCliente == 2) {
             descTipoCliente = (subtotalCalzado + subtotalAccesorios) * 0.10;
+
+            //si el cliente es mayorista, se le aplica 12% de descuento en ropa de oficina
         } else if (tipoCliente == 3) {
             descTipoCliente = subtotalOficina * 0.12;
         }
 
+        // Descuento adicional por genero
         double descGenero = 0;
+
+        //si el cliente es mujer, se le aplica 8% de descuento en accesorios
+        //si el cliente es hombre, se le aplica 5% de descuento en calzado
         if (sexoCliente == 'F' || sexoCliente == 'f') {
             descGenero = subtotalAccesorios * 0.08;
         } else if (sexoCliente == 'M' || sexoCliente == 'm') {
             descGenero = subtotalCalzado * 0.05;
         }
 
+        // Descuento adicional por tercera edad
+
         double descTerceraEdad = 0;
+
+        //si el cliente tiene 60 años o mas, se le aplica 10% de descuento en el subtotal
         if (edadCliente >= 60) {
             descTerceraEdad = subtotalCliente * 0.10;
         }
 
+        //descuento adicional por combinacion de productos (outfit y oficina profesional)
         double descOutfit = 0;
+
+        /*si el cliente compra un outfit y ropa de oficina profesional 
+        c1 es el número de outfits comprados y c2 es el número de piezas 
+        de ropa de oficina profesional compradas*/
         if (c1 > 0 && c2 > 0) {
             descOutfit = ((c1 * 180.00) + (c2 * 450.00)) * 0.06;
         }
 
+        //descuento adicional por combinacion de productos (oficina profesional)
+
         double descOficinaPro = 0;
+        //si el cliente compra ropa de oficina profesional y accesorios de oficina profesional
         if (c4 > 0 && c5 > 0) {
             descOficinaPro = ((c4 * 650.00) + (c5 * 750.00)) * 0.07;
         }
 
+        //descuento adicional por volumen de compra
         double descVolumen = 0;
+
+        //si el cliente compra mas de 3 unidades de cualquier producto, se le aplica un 4% de descuento sobre el subtotal de ese producto
+        //c1 es cantidad de camisetas basicas, c2 cantidad de jeans clasicos, c3 cantidad de sudaderas, etc
         if (c1 > 3) descVolumen += (c1 * 180.00) * 0.04;
         if (c2 > 3) descVolumen += (c2 * 450.00) * 0.04;
         if (c3 > 3) descVolumen += (c3 * 520.00) * 0.04;
@@ -269,23 +311,31 @@ int main() {
         if (c11 > 3) descVolumen += (c11 * 160.00) * 0.04;
         if (c12 > 3) descVolumen += (c12 * 850.00) * 0.04;
 
+        // Suma de todos los descuentos aplicables al cliente actual
         double descuentoTotalCliente = descTipoCliente + descGenero + descTerceraEdad + descOutfit + descOficinaPro + descVolumen;
         if (descuentoTotalCliente > subtotalCliente) {
             descuentoTotalCliente = subtotalCliente;
         }
+
+        // Acumulacion de descuentos del dia
         totalDescuentosDia += descuentoTotalCliente;
 
+
+// Calculo del subtotal con descuento y el ISV
         double subtotalConDescuento = subtotalCliente - descuentoTotalCliente;
         double isvGeneral = subtotalConDescuento * 0.15;
         totalIsvDia += isvGeneral;
 
+        // Calculo del total a pagar por el cliente actual
         double totalPagarLps = subtotalConDescuento + isvGeneral;
 
+        //acumulacion de ganancias por categoria, sin incluir ISV
         double descCasualCat = (tipoCliente == 1 ? subtotalCasual * 0.05 : 0);
         double descOficinaCat = (tipoCliente == 3 ? subtotalOficina * 0.12 : 0);
         double descCalzadoCat = (tipoCliente == 2 ? subtotalCalzado * 0.10 : 0) + ((sexoCliente == 'M' || sexoCliente == 'm') ? subtotalCalzado * 0.05 : 0);
         double descAccesoriosCat = (tipoCliente == 2 ? subtotalAccesorios * 0.10 : 0) + ((sexoCliente == 'F' || sexoCliente == 'f') ? subtotalAccesorios * 0.08 : 0);
 
+        //se calculan las ganancias por categoria, restando los descuentos aplicados a cada categoria
         gananciaCasual += (subtotalCasual - descCasualCat);
         gananciaOficina += (subtotalOficina - descOficinaCat);
         gananciaCalzado += (subtotalCalzado - descCalzadoCat);
